@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Café & Bistró Aurora | Menú Digital QR — NexoWeb</title>
+  <meta name="description" content="Menú Digital QR interactivo desarrollado por NexoWeb. Explora, personaliza y envía tu pedido directo por WhatsApp." />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Librería QRCode.js para generar códigos QR reales y escaneables -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Configuración Tailwind con estética NexoWeb + Cafetería Moderna -->
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'sans-serif'],
+          },
+          colors: {
+            nexo: {
+              deep: '#0a192f',      // Azul marino profundo corporativo
+              card: '#112240',      // Azul marino medio para tarjetas
+              cardHover: '#172e54', // Hover de tarjetas
+              cyan: '#00b4d8',      // Cian principal NexoWeb
+              sky: '#38bdf8',       // Cian brillante para detalles
+              amber: '#f59e0b',     // Acento cálido gastronómico
+            }
+          },
+          boxShadow: {
+            'cyan-glow': '0 8px 25px -5px rgba(0, 180, 216, 0.35)',
+            'app-shell': '0 25px 60px -15px rgba(0, 0, 0, 0.65)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    /* Ocultar barra de desplazamiento en pestañas horizontales manteniendo funcionalidad táctil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Animaciones suaves para modales y drawers */
+    @keyframes slideUp {
+      from { transform: translateY(100%); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    .animate-slide-up {
+      animation: slideUp 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+
+    /* Efecto cristal sutil */
+    .glass-header {
+      background: rgba(10, 25, 47, 0.85);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+  </style>
+</head>
+<body class="bg-[#060f1e] text-slate-200 antialiased selection:bg-nexo-cyan selection:text-nexo-deep">
+
+  <!-- =====================================================================
+       CONTENEDOR PRINCIPAL TIPO APP MÓVIL (FLUIDO EN CELULAR, CENTRADO EN PC)
+       ===================================================================== -->
+  <div class="min-h-screen max-w-2xl mx-auto bg-nexo-deep shadow-app-shell border-x border-slate-800/70 relative flex flex-col">
+
+    <!-- CINTA DEMOSTRATIVA NEXOWEB (ADAPTABLE A GIROS) -->
+    <div class="bg-[#071224] border-b border-slate-800/90 px-4 py-2 flex items-center justify-between text-[11px]">
+      <div class="flex items-center gap-2">
+        <span class="w-2 h-2 rounded-full bg-nexo-cyan animate-pulse"></span>
+        <span class="text-slate-300 font-medium">
+          Demo <strong class="text-white">Menú / Catálogo QR</strong> • <span class="text-nexo-sky font-bold">nexo</span><span class="text-white font-bold">web</span>
+        </span>
+      </div>
+      <!-- Selector rápido de giro para demostración comercial -->
+      <div class="flex items-center gap-1.5">
+        <span class="text-slate-400 hidden sm:inline">Giro:</span>
+        <select id="demo-mode-selector" aria-label="Cambiar giro de demostración" class="bg-nexo-card text-nexo-sky border border-slate-700/80 rounded-lg px-2 py-0.5 text-[11px] font-semibold focus:outline-none focus:border-nexo-cyan">
+          <option value="cafe">Cafetería & Bistró</option>
+          <option value="restaurante">Restaurante / Grill</option>
+          <option value="tienda">Tienda / Boutique</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         ENCABEZADO DEL NEGOCIO (PORTADA + PERFIL + BOTÓN QR)
+         ===================================================================== -->
+    <header class="relative">
+      <!-- Imagen Banner con degradado profundo -->
+      <div class="h-44 sm:h-52 w-full relative overflow-hidden bg-nexo-card">
+        <img id="business-banner"
+             src="https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1000&q=80"
+             onerror="this.src='https://placehold.co/1000x400/112240/00b4d8?text=Menu+Digital+QR'"
+             alt="Portada del negocio"
+             class="w-full h-full object-cover opacity-75 transition-all duration-500" />
+        <div class="absolute inset-0 bg-gradient-to-t from-nexo-deep via-nexo-deep/50 to-transparent"></div>
+
+        <!-- Botón Flotante Superior Derecho: Ver Código QR de Mesa -->
+        <button id="open-qr-btn" type="button"
+                class="absolute top-3.5 right-3.5 glass-header hover:bg-nexo-card text-white border border-nexo-cyan/40 px-3.5 py-2 rounded-xl text-xs font-semibold flex items-center gap-2 shadow-lg transition-all active:scale-95">
+          <i data-lucide="qr-code" class="w-4 h-4 text-nexo-sky"></i>
+          <span>QR de Mesa</span>
+        </button>
+      </div>
+
+      <!-- Información Principal del Negocio -->
+      <div class="px-4 sm:px-6 -mt-12 relative z-10">
+        <div class="flex items-end justify-between gap-4">
+          <div class="flex items-end gap-3.5">
+            <!-- Avatar / Logo del Negocio -->
+            <div id="business-logo" class="w-20 h-20 rounded-2xl bg-nexo-card border-2 border-nexo-cyan/50 shadow-xl flex items-center justify-center text-nexo-sky shrink-0">
+              <i data-lucide="coffee" class="w-9 h-9"></i>
+            </div>
+            <div class="pb-1">
+              <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 text-[11px] font-semibold mb-1">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
+                <span id="business-status">Abierto ahora • Cierra 10:00 PM</span>
+              </div>
+              <h1 id="business-name" class="font-display font-extrabold text-xl sm:text-2xl text-white leading-tight">
+                Café & Bistró Aurora
+              </h1>
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtítulo, Ubicación y Horario -->
+        <p id="business-tagline" class="text-slate-400 text-xs sm:text-sm mt-2.5 leading-relaxed">
+          Café de especialidad de altura, panadería artesanal y desayunos preparados al momento.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3 text-xs text-slate-400 pb-4 border-b border-slate-800/80">
+          <span class="inline-flex items-center gap-1.5">
+            <i data-lucide="map-pin" class="w-3.5 h-3.5 text-nexo-cyan"></i>
+            <span id="business-address">Av. Paseo Tabasco 412, Villahermosa</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <i data-lucide="clock" class="w-3.5 h-3.5 text-nexo-cyan"></i>
+            <span id="business-hours">Lun–Dom: 7:30 AM – 10:00 PM</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- =====================================================================
+         BARRA STICKY: BUSCADOR EN TIEMPO REAL Y PESTAÑAS DE CATEGORÍAS
+         ===================================================================== -->
+    <div class="sticky top-0 z-30 glass-header border-b border-slate-800/80 px-4 sm:px-6 pt-3 pb-3 space-y-3">
+      <!-- Buscador instantáneo -->
+      <div class="relative">
+        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input type="text" id="search-input" placeholder="Buscar bebida, platillo o producto..."
+               class="w-full bg-nexo-card/90 border border-slate-700/80 focus:border-nexo-cyan text-white placeholder-slate-400 text-sm rounded-xl pl-10 pr-9 py-2.5 focus:outline-none focus:ring-2 focus:ring-nexo-cyan/20 transition-all" />
+        <button id="clear-search-btn" type="button" aria-label="Limpiar búsqueda" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+          <i data-lucide="x-circle" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Pestañas deslizables horizontales de categorías -->
+      <div id="category-tabs" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+        <!-- Renderizado dinámico por JS -->
+      </div>
+    </div>
+
+    <!-- =====================================================================
+         LISTADO DE PRODUCTOS / PLATILLOS
+         ===================================================================== -->
+    <main class="flex-1 px-4 sm:px-6 py-5 pb-32">
+      <!-- Encabezado de sección activa -->
+      <div class="flex items-center justify-between mb-4">
+        <h2 id="active-category-title" class="font-display font-bold text-base sm:text-lg text-white">
+          Todo el Menú
+        </h2>
+        <span id="items-count" class="text-xs text-slate-400 font-medium">
+          0 opciones
+        </span>
+      </div>
+
+      <!-- Contenedor Grid de Tarjetas -->
+      <div id="products-grid" class="grid grid-cols-1 gap-3.5">
+        <!-- Renderizado dinámico por JS -->
+      </div>
+
+      <!-- Estado vacío cuando no hay resultados de búsqueda -->
+      <div id="empty-state" class="hidden text-center py-14 px-4">
+        <div class="w-14 h-14 rounded-2xl bg-nexo-card border border-slate-800 text-nexo-cyan flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="search-x" class="w-7 h-7"></i>
+        </div>
+        <h3 class="font-display font-bold text-white text-base">No encontramos coincidencias</h3>
+        <p class="text-slate-400 text-xs mt-1 max-w-xs mx-auto">Intenta buscar con otro término o selecciona una categoría distinta.</p>
+        <button id="reset-filters-btn" type="button" class="mt-4 bg-nexo-card hover:bg-nexo-cardHover text-nexo-sky border border-nexo-cyan/30 text-xs font-semibold px-4 py-2 rounded-xl transition-colors">
+          Ver todo el menú
+        </button>
+      </div>
+    </main>
+
+    <!-- =====================================================================
+         FOOTER DISCRETO NEXOWEB
+         ===================================================================== -->
+    <footer class="px-4 sm:px-6 py-8 pb-28 border-t border-slate-800/80 text-center space-y-2 bg-[#081326]">
+      <div class="inline-flex items-center gap-1.5 text-xs text-slate-400">
+        <span>Menú Digital QR desarrollado por</span>
+        <span class="font-display font-extrabold text-white tracking-tight">nexo<span class="text-nexo-cyan">web</span></span>
+      </div>
+      <p class="text-[11px] text-slate-500">Agencia de Soluciones Digitales • Precios en MXN (IVA incluido)</p>
+    </footer>
+
+    <!-- =====================================================================
+         BARRA INFERIOR FLOTANTE DE PEDIDO (CARRITO)
+         ===================================================================== -->
+    <div id="floating-cart-bar" class="fixed bottom-4 left-1/2 -translate-x-1/2 w-[calc(100%-2rem)] max-w-[39rem] z-40 hidden">
+      <button id="open-cart-btn" type="button"
+              class="w-full bg-gradient-to-r from-nexo-cyan to-nexo-sky hover:brightness-105 text-nexo-deep font-display font-extrabold py-3.5 px-5 rounded-2xl shadow-cyan-glow flex items-center justify-between transition-all active:scale-[0.99]">
+        <div class="flex items-center gap-3">
+          <span id="cart-badge-count" class="bg-nexo-deep text-nexo-sky text-xs font-extrabold w-7 h-7 rounded-xl flex items-center justify-center">
+            0
+          </span>
+          <span class="text-sm sm:text-base">Ver mi pedido</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <span id="cart-bar-total" class="text-base sm:text-lg font-extrabold">$0 MXN</span>
+          <i data-lucide="chevron-up" class="w-5 h-5"></i>
+        </div>
+      </button>
+    </div>
+
+  </div>
+
+  <!-- =====================================================================
+       MODAL 1: DETALLE Y PERSONALIZACIÓN DE PRODUCTO
+       ===================================================================== -->
+  <div id="product-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-nexo-deep border border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl animate-slide-up max-h-[90vh] flex flex-col">
+      
+      <!-- Imagen superior del modal -->
+      <div class="relative h-52 sm:h-60 bg-nexo-card shrink-0">
+        <img id="modal-prod-img" src="" alt="" class="w-full h-full object-cover" />
+        <div class="absolute inset-0 bg-gradient-to-t from-nexo-deep via-transparent to-black/30"></div>
+        <button id="close-product-modal" type="button" aria-label="Cerrar detalle"
+                class="absolute top-4 right-4 w-9 h-9 rounded-full bg-nexo-deep/80 text-white border border-white/15 flex items-center justify-center hover:bg-nexo-card transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+        <div id="modal-prod-tags" class="absolute bottom-3 left-4 flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- Contenido desplazable del modal -->
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5 flex-1">
+        <div>
+          <div class="flex items-start justify-between gap-3">
+            <h3 id="modal-prod-title" class="font-display font-extrabold text-xl text-white"></h3>
+            <span id="modal-prod-price" class="font-display font-extrabold text-xl text-nexo-sky shrink-0"></span>
+          </div>
+          <p id="modal-prod-desc" class="text-slate-400 text-sm mt-2 leading-relaxed"></p>
+        </div>
+
+        <!-- Opciones / Variantes (Tamaño, Leche, Término, etc.) -->
+        <div id="modal-variants-container" class="space-y-2.5 hidden">
+          <label id="modal-variants-label" class="block text-xs font-bold uppercase tracking-wider text-nexo-sky">
+            Elige una opción
+          </label>
+          <div id="modal-variants-list" class="grid grid-cols-2 gap-2">
+            <!-- Botones de variante generados por JS -->
+          </div>
+        </div>
+
+        <!-- Notas especiales -->
+        <div>
+          <label for="modal-prod-notes" class="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
+            Notas o instrucciones especiales (Opcional)
+          </label>
+          <input type="text" id="modal-prod-notes" placeholder="Ej. Sin cebolla, leche deslactosada, poco hielo..."
+                 class="w-full bg-nexo-card border border-slate-700/80 focus:border-nexo-cyan rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none" />
+        </div>
+      </div>
+
+      <!-- Pie fijo del modal: Selector de cantidad + Botón Agregar -->
+      <div class="p-4 sm:p-5 bg-[#081326] border-t border-slate-800 flex items-center gap-3 shrink-0">
+        <div class="flex items-center bg-nexo-card border border-slate-700 rounded-xl p-1">
+          <button id="modal-qty-minus" type="button" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700/50">
+            <i data-lucide="minus" class="w-4 h-4"></i>
+          </button>
+          <span id="modal-qty-value" class="w-9 text-center font-display font-bold text-white text-sm">1</span>
+          <button id="modal-qty-plus" type="button" class="w-9 h-9 rounded-lg flex items-center justify-center text-slate-300 hover:text-white hover:bg-slate-700/50">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <button id="modal-add-btn" type="button"
+                class="flex-1 bg-nexo-cyan hover:bg-nexo-sky text-nexo-deep font-display font-extrabold py-3.5 px-4 rounded-xl shadow-cyan-glow transition-all text-sm sm:text-base flex items-center justify-center gap-2">
+          <span>Agregar</span>
+          <span id="modal-add-total">$0</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 2 (DRAWER): RESUMEN DE PEDIDO Y ENVÍO POR WHATSAPP
+       ===================================================================== -->
+  <div id="cart-drawer" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+    <div class="bg-nexo-deep border border-slate-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl animate-slide-up max-h-[92vh] flex flex-col">
+      
+      <!-- Cabecera del Drawer -->
+      <div class="px-5 py-4 bg-[#081326] border-b border-slate-800 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-nexo-cyan/15 text-nexo-sky flex items-center justify-center">
+            <i data-lucide="shopping-bag" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h3 class="font-display font-extrabold text-white text-base">Tu Pedido</h3>
+            <p class="text-[11px] text-slate-400">Revisa tus artículos y envía por WhatsApp</p>
+          </div>
+        </div>
+        <button id="close-cart-drawer" type="button" class="w-9 h-9 rounded-full bg-nexo-card text-slate-300 hover:text-white flex items-center justify-center">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Lista de Artículos + Datos de Entrega -->
+      <div class="p-5 overflow-y-auto space-y-5 flex-1">
+        
+        <!-- Artículos agregados -->
+        <div id="cart-items-list" class="space-y-3">
+          <!-- Renderizado dinámico por JS -->
+        </div>
+
+        <!-- Modalidad de Entrega -->
+        <div class="pt-4 border-t border-slate-800 space-y-3">
+          <label class="block text-xs font-bold uppercase tracking-wider text-nexo-sky">
+            Modalidad de entrega
+          </label>
+          <div class="grid grid-cols-3 gap-2" id="delivery-mode-group">
+            <button type="button" data-mode="En mesa" class="mode-btn active-mode bg-nexo-cyan/20 border-nexo-cyan text-white border rounded-xl py-2.5 px-2 text-xs font-semibold flex flex-col items-center gap-1 transition-all">
+              <i data-lucide="utensils" class="w-4 h-4 text-nexo-sky"></i>
+              <span>En mesa</span>
+            </button>
+            <button type="button" data-mode="Para recoger" class="mode-btn bg-nexo-card border-slate-700/80 text-slate-300 border rounded-xl py-2.5 px-2 text-xs font-semibold flex flex-col items-center gap-1 transition-all">
+              <i data-lucide="package" class="w-4 h-4 text-slate-400"></i>
+              <span>Para recoger</span>
+            </button>
+            <button type="button" data-mode="A domicilio" class="mode-btn bg-nexo-card border-slate-700/80 text-slate-300 border rounded-xl py-2.5 px-2 text-xs font-semibold flex flex-col items-center gap-1 transition-all">
+              <i data-lucide="bike" class="w-4 h-4 text-slate-400"></i>
+              <span>A domicilio</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Campos dinámicos según modalidad -->
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div>
+            <label for="customer-name" class="block text-xs font-semibold text-slate-300 mb-1">Tu nombre *</label>
+            <input type="text" id="customer-name" placeholder="Ej. Carlos Ruiz"
+                   class="w-full bg-nexo-card border border-slate-700/80 focus:border-nexo-cyan rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none" />
+          </div>
+          <div id="table-or-address-wrapper">
+            <label id="table-or-address-label" for="table-or-address-input" class="block text-xs font-semibold text-slate-300 mb-1">Número de Mesa *</label>
+            <input type="text" id="table-or-address-input" placeholder="Ej. Mesa 4"
+                   class="w-full bg-nexo-card border border-slate-700/80 focus:border-nexo-cyan rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Mensaje de validación amigable -->
+        <p id="cart-error-msg" class="hidden text-xs text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2.5">
+          Por favor ingresa tu nombre y el dato de entrega para enviar tu pedido.
+        </p>
+
+      </div>
+
+      <!-- Totales y Botón de WhatsApp -->
+      <div class="p-5 bg-[#081326] border-t border-slate-800 space-y-3.5 shrink-0">
+        <div class="flex items-center justify-between text-sm">
+          <span class="text-slate-400">Total estimado a pagar</span>
+          <span id="drawer-total-amount" class="font-display font-extrabold text-xl text-white">$0 MXN</span>
+        </div>
+
+        <button id="send-whatsapp-btn" type="button"
+                class="w-full bg-[#25D366] hover:bg-[#20bd5a] text-nexo-deep font-display font-extrabold py-3.5 px-5 rounded-xl shadow-lg flex items-center justify-center gap-2.5 transition-all active:scale-[0.99]">
+          <i data-lucide="send" class="w-5 h-5"></i>
+          <span>Enviar Pedido por WhatsApp</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       MODAL 3: CÓDIGO QR DE MESA REAL Y DESCARGABLE
+       ===================================================================== -->
+  <div id="qr-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-nexo-deep border border-slate-700/80 w-full max-w-sm rounded-3xl p-5 sm:p-6 text-center shadow-2xl animate-fade-in relative my-auto">
+      <button id="close-qr-modal" type="button" aria-label="Cerrar modal QR"
+              class="absolute top-4 right-4 w-8 h-8 rounded-full bg-nexo-card text-slate-300 hover:text-white flex items-center justify-center transition-colors">
+        <i data-lucide="x" class="w-4 h-4"></i>
+      </button>
+
+      <span class="inline-block px-3 py-1 rounded-full bg-nexo-cyan/15 text-nexo-sky text-[11px] font-bold uppercase tracking-wider mb-1.5">
+        QR Real Escaneable
+      </span>
+      <h3 class="font-display font-extrabold text-lg text-white">Código QR del Catálogo</h3>
+      <p class="text-xs text-slate-400 mt-1">
+        Escanea con la cámara de tu celular para abrir el menú al instante.
+      </p>
+
+      <!-- Tarjeta visual estilo acrílico de mesa con QR Real -->
+      <div class="my-4 bg-white rounded-2xl p-4 text-nexo-deep shadow-inner mx-auto max-w-[236px] border-2 border-nexo-cyan/30">
+        <p id="qr-business-title" class="font-display font-extrabold text-sm text-nexo-deep mb-2.5 truncate">Café & Bistró Aurora</p>
+        
+        <!-- Contenedor donde QRCode.js renderiza el QR real -->
+        <div id="real-qr-container" class="w-44 h-44 mx-auto flex items-center justify-center bg-white p-1 rounded-xl"></div>
+        
+        <div class="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-nexo-cyan"></span>
+          <p class="text-[10px] font-extrabold uppercase tracking-widest text-nexo-deep">Escanea el Menú</p>
+        </div>
+      </div>
+
+      <!-- Control de URL en tiempo real (detecta GitHub Pages automáticamente o permite editar) -->
+      <div class="text-left bg-nexo-card/90 border border-slate-800 rounded-2xl p-3 mb-4 space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="qr-url-input" class="text-[11px] font-bold text-nexo-sky flex items-center gap-1">
+            <i data-lucide="link" class="w-3 h-3"></i>
+            <span>Enlace del QR (GitHub / Web)</span>
+          </label>
+          <span id="qr-env-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold">
+            URL Activa
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input type="url" id="qr-url-input" placeholder="https://tu-usuario.github.io/menu/"
+                 class="flex-1 min-w-0 bg-nexo-deep border border-slate-700 focus:border-nexo-cyan rounded-xl px-2.5 py-1.5 text-xs text-white placeholder-slate-500 focus:outline-none" />
+          <button id="copy-qr-url-btn" type="button" title="Copiar enlace"
+                  class="shrink-0 bg-nexo-deep hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white p-2 rounded-xl transition-colors">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+        <p id="qr-preview-hint" class="hidden text-[10px] text-amber-300/90 leading-snug">
+          Estás en vista previa local. Cuando lo subas a GitHub Pages tomará tu link real automáticamente, o pégalo arriba para probar.
+        </p>
+      </div>
+
+      <!-- Botones de Acción: Descargar PNG para imprimir -->
+      <div class="grid grid-cols-1 gap-2">
+        <button id="download-qr-png-btn" type="button"
+                class="w-full bg-gradient-to-r from-nexo-cyan to-nexo-sky hover:brightness-105 text-nexo-deep font-display font-extrabold py-3 px-4 rounded-xl shadow-cyan-glow text-xs sm:text-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98]">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Descargar Tarjeta QR (PNG)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOTIFICACIÓN TOAST AL AGREGAR PRODUCTO -->
+  <div id="toast-notification" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden bg-nexo-card border border-nexo-cyan/50 text-white px-4 py-2.5 rounded-full shadow-xl text-xs font-semibold flex items-center gap-2">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-nexo-cyan"></i>
+    <span id="toast-text">Agregado al pedido</span>
+  </div>
+
+  <!-- =====================================================================
+       LÓGICA JAVASCRIPT: DATOS, FILTROS, CARRITO Y WHATSAPP
+       ===================================================================== -->
+  <script>
+    // Base de datos multi-giro para demostrar la versatilidad de NexoWeb
+    const DEMO_CATALOGS = {
+      cafe: {
+        name: "Café & Bistró Aurora",
+        tagline: "Café de especialidad de altura, panadería artesanal y desayunos preparados al momento.",
+        status: "Abierto ahora • Cierra 10:00 PM",
+        address: "Av. Paseo Tabasco 412, Villahermosa",
+        hours: "Lun–Dom: 7:30 AM – 10:00 PM",
+        banner: "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1000&q=80",
+        icon: "coffee",
+        phone: "529930000000",
+        categories: ["Todo", "Café de Especialidad", "Desayunos & Brunch", "Platillos", "Repostería", "Bebidas Frías"],
+        products: [
+          {
+            id: "c1",
+            name: "Flat White de Especialidad",
+            category: "Café de Especialidad",
+            price: 68,
+            desc: "Doble carga de espresso grano Chiapas con microespuma sedosa de leche entera o vegetal.",
+            tags: ["Favorito"],
+            variantLabel: "Tipo de leche",
+            variants: [
+              { name: "Leche Entera", extra: 0 },
+              { name: "Deslactosada", extra: 0 },
+              { name: "Leche de Avena", extra: 12 },
+              { name: "Almendra", extra: 12 }
+            ],
+            img: "https://images.unsplash.com/photo-1577968897966-3d4325b36b61?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "c2",
+            name: "Cold Brew Tónica & Naranja",
+            category: "Bebidas Frías",
+            price: 78,
+            desc: "Extracción en frío de 18 horas servida sobre hielo cristalino, agua quina y rodaja de naranja deshidratada.",
+            tags: ["Nuevo", "Vegano"],
+            variantLabel: "Tamaño",
+            variants: [
+              { name: "12 oz (Mediano)", extra: 0 },
+              { name: "16 oz (Grande)", extra: 15 }
+            ],
+            img: "https://images.unsplash.com/photo-1461023058943-07fcbe16d735?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "c3",
+            name: "Avocado Toast & Huevo Pochado",
+            category: "Desayunos & Brunch",
+            price: 135,
+            desc: "Pan masa madre tostado, aguacate machacado con limón amarillo, huevo pochado orgánico y semillas.",
+            tags: ["Favorito"],
+            variantLabel: "Acompañamiento",
+            variants: [
+              { name: "Clásico", extra: 0 },
+              { name: "Con Salmón Ahumado", extra: 45 },
+              { name: "Con Tocino Crujiente", extra: 25 }
+            ],
+            img: "https://images.unsplash.com/photo-1525351484163-7529414342d8?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "c4",
+            name: "Chilaquiles Aurora en Salsa Verde",
+            category: "Desayunos & Brunch",
+            price: 128,
+            desc: "Totopos artesanales bañados en salsa verde tatemada, crema fresca, queso panela, cebolla morada y aguacate.",
+            tags: ["Sin Gluten"],
+            variantLabel: "Proteína",
+            variants: [
+              { name: "Con Pollo Deshebrado", extra: 0 },
+              { name: "Con Huevo Estrellado", extra: 0 },
+              { name: "Con Arrachera", extra: 40 }
+            ],
+            img: "https://images.unsplash.com/photo-1599974579688-8dbdd335c77f?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "c5",
+            name: "Panini Caprese & Pesto",
+            category: "Platillos",
+            price: 145,
+            desc: "Ciabatta artesanal crujiente con queso mozzarella fresco, jitomate deshidratado, albahaca y pesto de la casa.",
+            tags: [],
+            variantLabel: "Guarnición",
+            variants: [
+              { name: "Ensalada Verde", extra: 0 },
+              { name: "Papas Gajo", extra: 15 }
+            ],
+            img: "https://images.unsplash.com/photo-1528735602780-2552fd46c7af?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "c6",
+            name: "Rol de Canela Glaseado",
+            category: "Repostería",
+            price: 65,
+            desc: "Horneado cada mañana con mantequilla francesa, canela Ceilán y glaseado suave de queso crema.",
+            tags: ["Favorito"],
+            variantLabel: "Temperatura",
+            variants: [
+              { name: "Tibio (Recomendado)", extra: 0 },
+              { name: "Al tiempo", extra: 0 }
+            ],
+            img: "https://images.unsplash.com/photo-1509365465985-25d11c17e812?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "c7",
+            name: "Matcha Latte Ceremonial Frío",
+            category: "Bebidas Frías",
+            price: 85,
+            desc: "Té verde matcha japonés grado ceremonial batido al momento con leche fría y toque de miel de agave.",
+            tags: ["Nuevo"],
+            variantLabel: "Tipo de leche",
+            variants: [
+              { name: "Leche Entera", extra: 0 },
+              { name: "Leche de Avena", extra: 12 },
+              { name: "Coco", extra: 12 }
+            ],
+            img: "https://images.unsplash.com/photo-1515823064-d6e0c04616a7?auto=format&fit=crop&w=500&q=80"
+          }
+        ]
+      },
+      restaurante: {
+        name: "Brasa & Mar Grill",
+        tagline: "Cortes al carbón, hamburguesas gourmet y coctelería fresca en un ambiente contemporáneo.",
+        status: "Abierto ahora • Cierra 11:30 PM",
+        address: "Blvd. Adolfo Ruiz Cortines 820",
+        hours: "Mar–Dom: 1:00 PM – 11:30 PM",
+        banner: "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=1000&q=80",
+        icon: "flame",
+        phone: "529930000000",
+        categories: ["Todo", "Entradas", "Cortes & Grill", "Hamburguesas", "Bebidas"],
+        products: [
+          {
+            id: "r1",
+            name: "Hamburguesa Brasa Doble",
+            category: "Hamburguesas",
+            price: 175,
+            desc: "220g de carne prime a la parrilla, queso cheddar maduro, cebolla caramelizada y aderezo secreto en pan brioche.",
+            tags: ["Favorito"],
+            variantLabel: "Término de la carne",
+            variants: [
+              { name: "Tres Cuartos", extra: 0 },
+              { name: "Bien Cocida", extra: 0 }
+            ],
+            img: "https://images.unsplash.com/photo-1568901346375-23c9450c58cd?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "r2",
+            name: "Rib Eye al Carbón (350g)",
+            category: "Cortes & Grill",
+            price: 340,
+            desc: "Corte selecto sellado a las brasas con mantequilla de ajo rostizado, espárragos y papa al horno.",
+            tags: ["Sin Gluten"],
+            variantLabel: "Término",
+            variants: [
+              { name: "Término Medio", extra: 0 },
+              { name: "Tres Cuartos", extra: 0 }
+            ],
+            img: "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "r3",
+            name: "Guacamole con Chicharrón de Rib Eye",
+            category: "Entradas",
+            price: 155,
+            desc: "Preparado en molcajete al momento con trozos crujientes de rib eye y tortillas recién hechas.",
+            tags: ["Favorito"],
+            variantLabel: "Picante",
+            variants: [
+              { name: "Sin picante", extra: 0 },
+              { name: "Salsa habanera aparte", extra: 0 }
+            ],
+            img: "https://images.unsplash.com/photo-1600891964092-4316c288032e?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "r4",
+            name: "Limonada de Frutos Rojos & Albahaca",
+            category: "Bebidas",
+            price: 65,
+            desc: "Refrescante infusión natural de fresa, zarzamora, jugo de limón recién exprimido y hojas de albahaca.",
+            tags: ["Vegano"],
+            variantLabel: "Preparación",
+            variants: [
+              { name: "Natural", extra: 0 },
+              { name: "Mineral", extra: 5 }
+            ],
+            img: "https://images.unsplash.com/photo-1513558161293-cdaf765ed2fd?auto=format&fit=crop&w=500&q=80"
+          }
+        ]
+      },
+      tienda: {
+        name: "Nórdica Concept Store",
+        tagline: "Accesorios minimalistas, termos térmicos, papelería de diseño y regalos listos para entrega.",
+        status: "Abierto ahora • Cierra 8:00 PM",
+        address: "Plaza Altabrisa, Local 18",
+        hours: "Lun–Sáb: 10:00 AM – 8:00 PM",
+        banner: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=1000&q=80",
+        icon: "shopping-bag",
+        phone: "529930000000",
+        categories: ["Todo", "Termos & Café", "Tecnología", "Papelería", "Kits de Regalo"],
+        products: [
+          {
+            id: "t1",
+            name: "Termo Térmico Acero Inoxidable 500ml",
+            category: "Termos & Café",
+            price: 380,
+            desc: "Mantiene bebidas calientes por 12h y frías por 24h. Acabado mate anti-deslizante libre de BPA.",
+            tags: ["Favorito"],
+            variantLabel: "Color",
+            variants: [
+              { name: "Azul Marino", extra: 0 },
+              { name: "Negro Mate", extra: 0 },
+              { name: "Arena", extra: 0 }
+            ],
+            img: "https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "t2",
+            name: "Libreta Ejecutiva Pasta Dura A5",
+            category: "Papelería",
+            price: 220,
+            desc: "192 páginas punteadas de papel marfil de 100g, banda elástica y bolsillo interior expandible.",
+            tags: ["Nuevo"],
+            variantLabel: "Color",
+            variants: [
+              { name: "Grafito", extra: 0 },
+              { name: "Azul Nexo", extra: 0 }
+            ],
+            img: "https://images.unsplash.com/photo-1544816155-12df9643f363?auto=format&fit=crop&w=500&q=80"
+          },
+          {
+            id: "t3",
+            name: "Organizador de Escritorio Magnético",
+            category: "Tecnología",
+            price: 450,
+            desc: "Base modular para smartphone, cables y accesorios con acabado minimalista.",
+            tags: [],
+            variantLabel: "Acabado",
+            variants: [
+              { name: "Nogal Oscuro", extra: 0 },
+              { name: "Roble Claro", extra: 0 }
+            ],
+            img: "https://images.unsplash.com/photo-1593642632823-8f785ba67e45?auto=format&fit=crop&w=500&q=80"
+          }
+        ]
+      }
+    };
+
+    // Estado global de la aplicación
+    let state = {
+      currentMode: 'cafe',
+      activeCategory: 'Todo',
+      searchQuery: '',
+      cart: [], // { uid, id, name, variantName, unitPrice, qty, notes }
+      selectedProduct: null,
+      selectedVariantIndex: 0,
+      modalQty: 1,
+      deliveryMode: 'En mesa'
+    };
+
+    // Referencias del DOM
+    const elCategoryTabs = document.getElementById('category-tabs');
+    const elProductsGrid = document.getElementById('products-grid');
+    const elEmptyState = document.getElementById('empty-state');
+    const elActiveCatTitle = document.getElementById('active-category-title');
+    const elItemsCount = document.getElementById('items-count');
+    const elSearchInput = document.getElementById('search-input');
+    const elClearSearchBtn = document.getElementById('clear-search-btn');
+
+    // Inicializar iconos Lucide
+    lucide.createIcons();
+
+    // Formateador de moneda MXN
+    const formatPrice = (amount) => `$${amount.toLocaleString('es-MX')}`;
+
+    // Mostrar notificación Toast breve
+    let toastTimeout;
+    function showToast(message) {
+      const toast = document.getElementById('toast-notification');
+      document.getElementById('toast-text').textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 2200);
+    }
+
+    // Cargar datos del giro seleccionado
+    function loadBusinessProfile(modeKey) {
+      const data = DEMO_CATALOGS[modeKey];
+      state.currentMode = modeKey;
+      state.activeCategory = 'Todo';
+      state.searchQuery = '';
+      elSearchInput.value = '';
+      elClearSearchBtn.classList.add('hidden');
+
+      document.getElementById('business-name').textContent = data.name;
+      document.getElementById('qr-business-title').textContent = data.name;
+      document.getElementById('business-tagline').textContent = data.tagline;
+      document.getElementById('business-status').textContent = data.status;
+      document.getElementById('business-address').textContent = data.address;
+      document.getElementById('business-hours').textContent = data.hours;
+      document.getElementById('business-banner').src = data.banner;
+
+      const logoContainer = document.getElementById('business-logo');
+      logoContainer.innerHTML = `<i data-lucide="${data.icon}" class="w-9 h-9"></i>`;
+
+      renderCategories();
+      renderProducts();
+      lucide.createIcons();
+    }
+
+    // Renderizar pestañas deslizables de categorías
+    function renderCategories() {
+      const categories = DEMO_CATALOGS[state.currentMode].categories;
+      elCategoryTabs.innerHTML = categories.map(cat => {
+        const isActive = cat === state.activeCategory;
+        return `
+          <button type="button"
+                  data-category="${cat}"
+                  class="cat-tab shrink-0 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all ${
+                    isActive
+                      ? 'bg-nexo-cyan text-nexo-deep font-bold shadow-sm'
+                      : 'bg-nexo-card text-slate-300 hover:bg-nexo-cardHover border border-slate-800'
+                  }">
+            ${cat}
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.cat-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeCategory = btn.dataset.category;
+          renderCategories();
+          renderProducts();
+        });
+      });
+    }
+
+    // Obtener badge estilizado según etiqueta
+    function getTagBadge(tag) {
+      const styles = {
+        'Favorito': 'bg-amber-500/20 text-amber-300 border-amber-500/30',
+        'Nuevo': 'bg-nexo-cyan/20 text-nexo-sky border-nexo-cyan/30',
+        'Vegano': 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30',
+        'Sin Gluten': 'bg-purple-500/20 text-purple-300 border-purple-500/30'
+      };
+      const cls = styles[tag] || 'bg-slate-700/50 text-slate-300 border-slate-600';
+      return `<span class="px-2 py-0.5 rounded-md text-[10px] font-bold border ${cls}">${tag}</span>`;
+    }
+
+    // Renderizar tarjetas de productos filtradas
+    function renderProducts() {
+      const allProducts = DEMO_CATALOGS[state.currentMode].products;
+      const query = state.searchQuery.toLowerCase().trim();
+
+      const filtered = allProducts.filter(item => {
+        const matchesCat = state.activeCategory === 'Todo' || item.category === state.activeCategory;
+        const matchesQuery = !query ||
+          item.name.toLowerCase().includes(query) ||
+          item.desc.toLowerCase().includes(query) ||
+          item.category.toLowerCase().includes(query);
+        return matchesCat && matchesQuery;
+      });
+
+      elActiveCatTitle.textContent = state.activeCategory === 'Todo' ? 'Todo el Catálogo' : state.activeCategory;
+      elItemsCount.textContent = `${filtered.length} ${filtered.length === 1 ? 'opción' : 'opciones'}`;
+
+      if (filtered.length === 0) {
+        elProductsGrid.innerHTML = '';
+        elEmptyState.classList.remove('hidden');
+        lucide.createIcons();
+        return;
+      }
+
+      elEmptyState.classList.add('hidden');
+      elProductsGrid.innerHTML = filtered.map(item => {
+        // Calcular cuántos de este producto ya están en el carrito
+        const inCartQty = state.cart
+          .filter(c => c.id === item.id)
+          .reduce((acc, c) => acc + c.qty, 0);
+
+        return `
+          <article data-id="${item.id}" class="product-card group bg-nexo-card hover:bg-nexo-cardHover/90 border border-slate-800/90 hover:border-nexo-cyan/40 rounded-2xl p-3.5 flex gap-3.5 transition-all cursor-pointer relative">
+            
+            <!-- Imagen con fallback limpio -->
+            <div class="w-24 h-24 sm:w-28 sm:h-28 rounded-xl overflow-hidden bg-nexo-deep shrink-0 relative border border-slate-800">
+              <img src="${item.img}"
+                   onerror="this.src='https://placehold.co/300x300/0a192f/00b4d8?text=NexoWeb'"
+                   alt="${item.name}"
+                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+              ${inCartQty > 0 ? `
+                <span class="absolute top-1.5 left-1.5 bg-nexo-cyan text-nexo-deep font-display font-extrabold text-[11px] px-2 py-0.5 rounded-lg shadow">
+                  ${inCartQty} en pedido
+                </span>
+              ` : ''}
+            </div>
+
+            <!-- Info del producto -->
+            <div class="flex-1 flex flex-col justify-between min-w-0">
+              <div>
+                ${item.tags && item.tags.length > 0 ? `
+                  <div class="flex flex-wrap gap-1 mb-1">
+                    ${item.tags.map(t => getTagBadge(t)).join('')}
+                  </div>
+                ` : ''}
+                <h3 class="font-display font-bold text-white text-sm sm:text-base leading-snug group-hover:text-nexo-sky transition-colors">
+                  ${item.name}
+                </h3>
+                <p class="text-slate-400 text-xs line-clamp-2 mt-1 leading-relaxed">
+                  ${item.desc}
+                </p>
+              </div>
+
+              <!-- Precio y Acción rápida -->
+              <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-slate-800/70">
+                <span class="font-display font-extrabold text-nexo-sky text-base">
+                  ${formatPrice(item.price)}
+                </span>
+
+                <button type="button"
+                        data-quick-id="${item.id}"
+                        class="quick-add-btn inline-flex items-center gap-1 bg-nexo-deep hover:bg-nexo-cyan text-nexo-sky hover:text-nexo-deep border border-nexo-cyan/40 font-bold text-xs px-3 py-1.5 rounded-xl transition-all active:scale-95">
+                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                  <span>Agregar</span>
+                </button>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Eventos de clic en tarjeta (abre modal de detalle) y botón rápido
+      document.querySelectorAll('.product-card').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('.quick-add-btn')) return;
+          openProductModal(card.dataset.id);
+        });
+      });
+
+      document.querySelectorAll('.quick-add-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          openProductModal(btn.dataset.quickId);
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    // =====================================================================
+    // MODAL DE DETALLE Y PERSONALIZACIÓN DE PRODUCTO
+    // =====================================================================
+    const elProductModal = document.getElementById('product-modal');
+
+    function openProductModal(productId) {
+      const product = DEMO_CATALOGS[state.currentMode].products.find(p => p.id === productId);
+      if (!product) return;
+
+      state.selectedProduct = product;
+      state.selectedVariantIndex = 0;
+      state.modalQty = 1;
+
+      document.getElementById('modal-prod-img').src = product.img;
+      document.getElementById('modal-prod-img').onerror = function() {
+        this.src = 'https://placehold.co/600x400/0a192f/00b4d8?text=NexoWeb';
+      };
+      document.getElementById('modal-prod-title').textContent = product.name;
+      document.getElementById('modal-prod-desc').textContent = product.desc;
+      document.getElementById('modal-prod-notes').value = '';
+      document.getElementById('modal-prod-tags').innerHTML = (product.tags || []).map(t => getTagBadge(t)).join('');
+
+      // Renderizar variantes si existen
+      const variantsContainer = document.getElementById('modal-variants-container');
+      const variantsList = document.getElementById('modal-variants-list');
+
+      if (product.variants && product.variants.length > 0) {
+        variantsContainer.classList.remove('hidden');
+        document.getElementById('modal-variants-label').textContent = product.variantLabel || 'Elige una opción';
+        renderModalVariants();
+      } else {
+        variantsContainer.classList.add('hidden');
+      }
+
+      updateModalPricing();
+      elProductModal.classList.remove('hidden');
+      elProductModal.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function renderModalVariants() {
+      const product = state.selectedProduct;
+      const variantsList = document.getElementById('modal-variants-list');
+      variantsList.innerHTML = product.variants.map((v, idx) => {
+        const isSelected = idx === state.selectedVariantIndex;
+        return `
+          <button type="button" data-idx="${idx}"
+                  class="variant-opt-btn text-left p-2.5 rounded-xl border text-xs transition-all flex items-center justify-between ${
+                    isSelected
+                      ? 'bg-nexo-cyan/15 border-nexo-cyan text-white font-bold'
+                      : 'bg-nexo-card border-slate-700/80 text-slate-300 hover:border-slate-600'
+                  }">
+            <span>${v.name}</span>
+            ${v.extra > 0 ? `<span class="text-nexo-sky font-semibold">+${formatPrice(v.extra)}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      document.querySelectorAll('.variant-opt-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedVariantIndex = parseInt(btn.dataset.idx, 10);
+          renderModalVariants();
+          updateModalPricing();
+        });
+      });
+    }
+
+    function updateModalPricing() {
+      const product = state.selectedProduct;
+      if (!product) return;
+      const extra = (product.variants && product.variants[state.selectedVariantIndex])
+        ? product.variants[state.selectedVariantIndex].extra
+        : 0;
+      const unitPrice = product.price + extra;
+      const total = unitPrice * state.modalQty;
+
+      document.getElementById('modal-prod-price').textContent = formatPrice(unitPrice);
+      document.getElementById('modal-qty-value').textContent = state.modalQty;
+      document.getElementById('modal-add-total').textContent = formatPrice(total);
+    }
+
+    function closeProductModal() {
+      elProductModal.classList.add('hidden');
+      elProductModal.classList.remove('flex');
+    }
+
+    document.getElementById('close-product-modal').addEventListener('click', closeProductModal);
+    elProductModal.addEventListener('click', (e) => {
+      if (e.target === elProductModal) closeProductModal();
+    });
+
+    document.getElementById('modal-qty-minus').addEventListener('click', () => {
+      if (state.modalQty > 1) {
+        state.modalQty--;
+        updateModalPricing();
+      }
+    });
+
+    document.getElementById('modal-qty-plus').addEventListener('click', () => {
+      state.modalQty++;
+      updateModalPricing();
+    });
+
+    // Agregar ítem personalizado al carrito
+    document.getElementById('modal-add-btn').addEventListener('click', () => {
+      const product = state.selectedProduct;
+      if (!product) return;
+
+      const variant = (product.variants && product.variants[state.selectedVariantIndex])
+        ? product.variants[state.selectedVariantIndex]
+        : { name: '', extra: 0 };
+
+      const notes = document.getElementById('modal-prod-notes').value.trim();
+      const unitPrice = product.price + variant.extra;
+      const uid = `${product.id}_${variant.name}_${notes}`;
+
+      const existing = state.cart.find(item => item.uid === uid);
+      if (existing) {
+        existing.qty += state.modalQty;
+      } else {
+        state.cart.push({
+          uid,
+          id: product.id,
+          name: product.name,
+          variantName: variant.name,
+          unitPrice,
+          qty: state.modalQty,
+          notes
+        });
+      }
+
+      closeProductModal();
+      updateCartUI();
+      renderProducts();
+      showToast(`Agregado: ${state.modalQty}x ${product.name}`);
+    });
+
+    // =====================================================================
+    // GESTIÓN DE CARRITO / PEDIDO Y ENVÍO POR WHATSAPP
+    // =====================================================================
+    const elFloatingCartBar = document.getElementById('floating-cart-bar');
+    const elCartDrawer = document.getElementById('cart-drawer');
+
+    function updateCartUI() {
+      const totalItems = state.cart.reduce((sum, item) => sum + item.qty, 0);
+      const totalAmount = state.cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
+
+      if (totalItems > 0) {
+        elFloatingCartBar.classList.remove('hidden');
+        document.getElementById('cart-badge-count').textContent = totalItems;
+        document.getElementById('cart-bar-total').textContent = `${formatPrice(totalAmount)} MXN`;
+      } else {
+        elFloatingCartBar.classList.add('hidden');
+        closeCartDrawer();
+      }
+
+      document.getElementById('drawer-total-amount').textContent = `${formatPrice(totalAmount)} MXN`;
+      renderCartItems();
+    }
+
+    function renderCartItems() {
+      const container = document.getElementById('cart-items-list');
+      if (state.cart.length === 0) {
+        container.innerHTML = `<p class="text-center text-slate-400 text-sm py-6">Tu pedido está vacío.</p>`;
+        return;
+      }
+
+      container.innerHTML = state.cart.map((item, index) => `
+        <div class="bg-nexo-card border border-slate-800 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+          <div class="min-w-0 flex-1">
+            <h4 class="font-display font-bold text-white text-sm truncate">${item.name}</h4>
+            ${item.variantName ? `<p class="text-xs text-nexo-sky mt-0.5">${item.variantName}</p>` : ''}
+            ${item.notes ? `<p class="text-[11px] text-slate-400 italic mt-0.5">"${item.notes}"</p>` : ''}
+            <p class="font-display font-bold text-slate-200 text-xs mt-1">${formatPrice(item.unitPrice * item.qty)}</p>
+          </div>
+
+          <!-- Controles de cantidad -->
+          <div class="flex items-center bg-nexo-deep border border-slate-700/80 rounded-xl p-1 shrink-0">
+            <button type="button" data-idx="${index}" class="cart-dec-btn w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:text-white">
+              <i data-lucide="${item.qty === 1 ? 'trash-2' : 'minus'}" class="w-3.5 h-3.5 ${item.qty === 1 ? 'text-rose-400' : ''}"></i>
+            </button>
+            <span class="w-7 text-center font-display font-bold text-xs text-white">${item.qty}</span>
+            <button type="button" data-idx="${index}" class="cart-inc-btn w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:text-white">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      document.querySelectorAll('.cart-dec-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.idx, 10);
+          if (state.cart[idx].qty > 1) {
+            state.cart[idx].qty--;
+          } else {
+            state.cart.splice(idx, 1);
+          }
+          updateCartUI();
+          renderProducts();
+        });
+      });
+
+      document.querySelectorAll('.cart-inc-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = parseInt(btn.dataset.idx, 10);
+          state.cart[idx].qty++;
+          updateCartUI();
+          renderProducts();
+        });
+      });
+
+      lucide.createIcons();
+    }
+
+    function openCartDrawer() {
+      document.getElementById('cart-error-msg').classList.add('hidden');
+      elCartDrawer.classList.remove('hidden');
+      elCartDrawer.classList.add('flex');
+      lucide.createIcons();
+    }
+
+    function closeCartDrawer() {
+      elCartDrawer.classList.add('hidden');
+      elCartDrawer.classList.remove('flex');
+    }
+
+    document.getElementById('open-cart-btn').addEventListener('click', openCartDrawer);
+    document.getElementById('close-cart-drawer').addEventListener('click', closeCartDrawer);
+    elCartDrawer.addEventListener('click', (e) => {
+      if (e.target === elCartDrawer) closeCartDrawer();
+    });
+
+    // Selector de modalidad de entrega (En mesa / Para recoger / A domicilio)
+    document.querySelectorAll('.mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.deliveryMode = btn.dataset.mode;
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          b.classList.remove('bg-nexo-cyan/20', 'border-nexo-cyan', 'text-white');
+          b.classList.add('bg-nexo-card', 'border-slate-700/80', 'text-slate-300');
+        });
+        btn.classList.remove('bg-nexo-card', 'border-slate-700/80', 'text-slate-300');
+        btn.classList.add('bg-nexo-cyan/20', 'border-nexo-cyan', 'text-white');
+
+        const wrapper = document.getElementById('table-or-address-wrapper');
+        const label = document.getElementById('table-or-address-label');
+        const input = document.getElementById('table-or-address-input');
+
+        if (state.deliveryMode === 'En mesa') {
+          wrapper.classList.remove('hidden');
+          label.textContent = 'Número de Mesa *';
+          input.placeholder = 'Ej. Mesa 4';
+        } else if (state.deliveryMode === 'A domicilio') {
+          wrapper.classList.remove('hidden');
+          label.textContent = 'Dirección de entrega *';
+          input.placeholder = 'Calle, número y colonia';
+        } else {
+          wrapper.classList.add('hidden');
+        }
+      });
+    });
+
+    // Generar ticket estructurado y abrir WhatsApp
+    document.getElementById('send-whatsapp-btn').addEventListener('click', () => {
+      const customerName = document.getElementById('customer-name').value.trim();
+      const extraDetail = document.getElementById('table-or-address-input').value.trim();
+      const errorMsg = document.getElementById('cart-error-msg');
+
+      const needsExtra = state.deliveryMode === 'En mesa' || state.deliveryMode === 'A domicilio';
+      if (!customerName || (needsExtra && !extraDetail)) {
+        errorMsg.classList.remove('hidden');
+        return;
+      }
+      errorMsg.classList.add('hidden');
+
+      const business = DEMO_CATALOGS[state.currentMode];
+      const totalAmount = state.cart.reduce((sum, item) => sum + (item.unitPrice * item.qty), 0);
+
+      let lines = [
+        `Hola *${business.name}*, me gustaría realizar el siguiente pedido:`,
+        ``,
+        `👤 *Cliente:* ${customerName}`,
+        `📍 *Modalidad:* ${state.deliveryMode}${needsExtra ? ` (${extraDetail})` : ''}`,
+        `────────────────────`
+      ];
+
+      state.cart.forEach(item => {
+        lines.push(`▪ *${item.qty}x ${item.name}*${item.variantName ? ` (${item.variantName})` : ''} — ${formatPrice(item.unitPrice * item.qty)}`);
+        if (item.notes) {
+          lines.push(`   _Nota: ${item.notes}_`);
+        }
+      });
+
+      lines.push(`────────────────────`);
+      lines.push(`💰 *TOTAL ESTIMADO: ${formatPrice(totalAmount)} MXN*`);
+      lines.push(``);
+      lines.push(`_Pedido generado desde Menú Digital QR NexoWeb_`);
+
+      const whatsappUrl = `https://wa.me/${business.phone}?text=${encodeURIComponent(lines.join('\n'))}`;
+      window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+    });
+
+    // =====================================================================
+    // BUSCADOR, SELECTOR DE GIRO Y MODAL DE CÓDIGO QR
+    // =====================================================================
+    elSearchInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      elClearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+      renderProducts();
+    });
+
+    elClearSearchBtn.addEventListener('click', () => {
+      state.searchQuery = '';
+      elSearchInput.value = '';
+      elClearSearchBtn.classList.add('hidden');
+      renderProducts();
+    });
+
+    document.getElementById('reset-filters-btn').addEventListener('click', () => {
+      state.activeCategory = 'Todo';
+      state.searchQuery = '';
+      elSearchInput.value = '';
+      elClearSearchBtn.classList.add('hidden');
+      renderCategories();
+      renderProducts();
+    });
+
+    // Cambio de giro demostrativo
+    document.getElementById('demo-mode-selector').addEventListener('change', (e) => {
+      state.cart = [];
+      updateCartUI();
+      loadBusinessProfile(e.target.value);
+      if (!elQrModal.classList.contains('hidden')) {
+        generateRealQRCode(elQrUrlInput.value.trim());
+      }
+    });
+
+    // =====================================================================
+    // GENERACIÓN DE CÓDIGO QR REAL Y EXPORTACIÓN EN PNG DE ALTA CALIDAD
+    // =====================================================================
+    const elQrModal = document.getElementById('qr-modal');
+    const elQrContainer = document.getElementById('real-qr-container');
+    const elQrUrlInput = document.getElementById('qr-url-input');
+    const elQrEnvBadge = document.getElementById('qr-env-badge');
+    const elQrPreviewHint = document.getElementById('qr-preview-hint');
+
+    // Detectar si el sitio ya está en una URL pública real (como GitHub Pages) o en vista previa local
+    function getInitialPublicUrl() {
+      const currentHref = window.location.href;
+      const isLocalOrSandbox =
+        currentHref.startsWith('file:') ||
+        currentHref.startsWith('about:') ||
+        currentHref.startsWith('blob:') ||
+        currentHref.includes('srcdoc') ||
+        window.location.hostname === 'localhost' ||
+        window.location.hostname === '127.0.0.1';
+
+      if (isLocalOrSandbox) {
+        elQrEnvBadge.textContent = 'Vista Previa';
+        elQrEnvBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 font-semibold';
+        elQrPreviewHint.classList.remove('hidden');
+        return 'https://nexoweb.mx/catalogo-qr';
+      } else {
+        elQrEnvBadge.textContent = 'URL Real';
+        elQrEnvBadge.className = 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 font-semibold';
+        elQrPreviewHint.classList.add('hidden');
+        return currentHref.split('#')[0];
+      }
+    }
+
+    // Generar el QR real dentro del contenedor
+    function generateRealQRCode(targetUrl) {
+      const urlToEncode = targetUrl || 'https://nexoweb.mx/catalogo-qr';
+      elQrContainer.innerHTML = '';
+
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(elQrContainer, {
+          text: urlToEncode,
+          width: 168,
+          height: 168,
+          colorDark: '#0a192f',
+          colorLight: '#ffffff',
+          correctLevel: QRCode.CorrectLevel.H
+        });
+      } else {
+        elQrContainer.innerHTML = `<p class="text-xs text-rose-500 font-semibold">Error al cargar generador QR</p>`;
+      }
+    }
+
+    // Exportar una tarjeta limpia en PNG lista para imprimir en mesas o mostrador
+    function downloadQRCardAsPNG() {
+      const businessName = DEMO_CATALOGS[state.currentMode].name;
+      const sourceCanvas = elQrContainer.querySelector('canvas');
+      const sourceImg = elQrContainer.querySelector('img');
+
+      if (!sourceCanvas && !sourceImg) {
+        showToast('Generando código QR, intenta de nuevo...');
+        return;
+      }
+
+      const exportCanvas = document.createElement('canvas');
+      const width = 600;
+      const height = 760;
+      exportCanvas.width = width;
+      exportCanvas.height = height;
+      const ctx = exportCanvas.getContext('2d');
+
+      // Fondo blanco puro para máxima legibilidad al imprimir
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, width, height);
+
+      // Marco elegante NexoWeb
+      ctx.strokeStyle = '#00b4d8';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(24, 24, width - 48, height - 48);
+
+      // Encabezado superior azul marino
+      ctx.fillStyle = '#0a192f';
+      ctx.fillRect(24, 24, width - 48, 115);
+
+      // Nombre del negocio
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 30px "Plus Jakarta Sans", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(businessName, width / 2, 92);
+
+      // Dibujar el código QR real centrado con zona de silencio (quiet zone)
+      const qrSize = 400;
+      const qrX = (width - qrSize) / 2;
+      const qrY = 180;
+
+      if (sourceCanvas) {
+        ctx.drawImage(sourceCanvas, qrX, qrY, qrSize, qrSize);
+      } else if (sourceImg) {
+        ctx.drawImage(sourceImg, qrX, qrY, qrSize, qrSize);
+      }
+
+      // Texto inferior de instrucción
+      ctx.fillStyle = '#0a192f';
+      ctx.font = '800 28px "Plus Jakarta Sans", sans-serif';
+      ctx.fillText('ESCANEA EL MENÚ DIGITAL', width / 2, 635);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = '500 18px "Inter", sans-serif';
+      ctx.fillText('Apunta con la cámara de tu celular • Powered by NexoWeb', width / 2, 678);
+
+      // Disparar descarga PNG
+      const link = document.createElement('a');
+      const cleanFileName = businessName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+      link.download = `qr-menu-${cleanFileName}.png`;
+      link.href = exportCanvas.toDataURL('image/png');
+      link.click();
+      showToast('Tarjeta QR descargada en PNG');
+    }
+
+    document.getElementById('open-qr-btn').addEventListener('click', () => {
+      if (!elQrUrlInput.value) {
+        elQrUrlInput.value = getInitialPublicUrl();
+      }
+      generateRealQRCode(elQrUrlInput.value.trim());
+      elQrModal.classList.remove('hidden');
+      elQrModal.classList.add('flex');
+      lucide.createIcons();
+    });
+
+    // Actualizar QR en tiempo real si el usuario edita o pega su link de GitHub Pages
+    elQrUrlInput.addEventListener('input', (e) => {
+      const val = e.target.value.trim();
+      if (val) {
+        generateRealQRCode(val);
+      }
+    });
+
+    // Copiar enlace al portapapeles de forma segura en cualquier navegador/iframe
+    document.getElementById('copy-qr-url-btn').addEventListener('click', () => {
+      elQrUrlInput.select();
+      elQrUrlInput.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Enlace copiado al portapapeles');
+      } catch (err) {
+        showToast('Selecciona y copia el enlace manualmente');
+      }
+    });
+
+    document.getElementById('download-qr-png-btn').addEventListener('click', downloadQRCardAsPNG);
+
+    document.getElementById('close-qr-modal').addEventListener('click', () => {
+      elQrModal.classList.add('hidden');
+      elQrModal.classList.remove('flex');
+    });
+    elQrModal.addEventListener('click', (e) => {
+      if (e.target === elQrModal) {
+        elQrModal.classList.add('hidden');
+        elQrModal.classList.remove('flex');
+      }
+    });
+
+    // Inicializar aplicación con Cafetería & Bistró por defecto
+    loadBusinessProfile('cafe');
+  </script>
+</body>
+</html>
